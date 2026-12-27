@@ -1,0 +1,10 @@
+{
+  "name": "saldo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Saldo — pencatat keuangan pribadi, lokal-first, offline",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
