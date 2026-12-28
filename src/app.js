@@ -139,6 +139,12 @@
     var a = activeAccounts();
     return a.length ? a[0].id : '';
   }
+  // Tujuan transfer default: akun aktif lain yang berbeda dari sumber; bila tidak ada, "Tanpa akun"
+  function defaultToAccount(fromId) {
+    if (fromId === null || fromId === undefined) return '';
+    var other = activeAccounts().find(function (a) { return a.id !== fromId; });
+    return other ? other.id : '';
+  }
 
   function accOptions(selected, opts) {
     opts = opts || {};
@@ -857,7 +863,8 @@
     html += '<div class="card pad"><div class="tiny muted">Total semua akun</div>' +
       '<div class="h1" style="font-size:25px;margin-top:2px;letter-spacing:-.4px">' + esc(C.fmtRp(T.cash)) + '</div>' +
       '<div class="small muted mt4">Tanpa akun ' + esc(C.fmtRp(T.pool)) + ' + ' + activeCount + ' akun</div></div>';
-    html += '<div class="row mt12"><button class="btn primary grow" data-act="account-new">+ Akun baru</button></div>';
+    html += '<div class="row mt12"><button class="btn primary grow" data-act="account-new">+ Akun baru</button>' +
+      '<button class="btn ghost grow" data-act="new-tx" data-type="transfer">Transfer</button></div>';
     html += '<section class="sec"><div class="sechead"><h2>Rincian saldo</h2></div><div class="card">';
     // saldo gabungan tanpa akun — sejajar dengan akun lain, bisa diketuk untuk ubah saldo awal
     html += '<button class="accrow" style="width:100%;background:none;text-align:left" data-act="pool-edit">' +
@@ -1435,7 +1442,7 @@
         type: opts.type || 'expense', date: today(), time: '',
         amount: opts.amount != null ? String(opts.amount) : '',
         categoryId: '', accountId: opts.accountId != null ? opts.accountId : defaultAccountId(),
-        toAccountId: '', potId: opts.potId || ((opts.type === 'pot_allocate' || opts.type === 'pot_withdraw') ? ((S.pots.find(function (p) { return p.isEmergency; }) || {}).id || '') : ''), debtId: opts.debtId || '', partyId: '', refundOf: '',
+        toAccountId: defaultToAccount(opts.type === 'transfer' ? (opts.accountId != null ? opts.accountId : defaultAccountId()) : null), potId: opts.potId || ((opts.type === 'pot_allocate' || opts.type === 'pot_withdraw') ? ((S.pots.find(function (p) { return p.isEmergency; }) || {}).id || '') : ''), debtId: opts.debtId || '', partyId: '', refundOf: '',
         note: '', desc: '', partyName: '', partiesText: '', dueDate: '', newCatName: '',
       };
     }
