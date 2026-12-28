@@ -1774,6 +1774,56 @@
     reader.readAsText(file);
   }
 
+  // ---------- keyboard / viewport ----------
+  var kbState = { native: false, height: 0 };
+  function setKb(px) {
+    var h = Math.max(0, Math.round(px || 0));
+    kbState.height = h;
+    document.documentElement.style.setProperty('--kb', h + 'px');
+    if (h > 0 && ui.modal) ensureFieldVisible();
+  }
+  function ensureFieldVisible() {
+    setTimeout(function () {
+      var el = document.activeElement;
+      if (!el || !el.closest || !el.closest('.sheet')) return;
+      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    }, 90);
+  }
+  function initKeyboard() {
+    // Fallback browser: visualViewport (Chrome Android menyusut saat keyboard muncul)
+    if (window.visualViewport) {
+      var vv = window.visualViewport;
+      var onVv = function () {
+        if (kbState.native) return;
+        var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        setKb(kb > 80 ? kb : 0);
+      };
+      vv.addEventListener('resize', onVv);
+      vv.addEventListener('scroll', onVv);
+    }
+    // Native (Capacitor): tinggi keyboard akurat dari plugin Keyboard
+    var cap = window.Capacitor;
+    if (cap && cap.Plugins && cap.Plugins.Keyboard) {
+      var KB = cap.Plugins.Keyboard;
+      try {
+        if (KB.setResizeMode) KB.setResizeMode({ mode: 'none' }).catch(function () {});
+        var onShow = function (info) {
+          kbState.native = true;
+          setKb(info && info.keyboardHeight ? info.keyboardHeight : kbState.height);
+        };
+        var onHide = function () { kbState.native = true; setKb(0); };
+        KB.addListener('keyboardWillShow', onShow);
+        KB.addListener('keyboardDidShow', onShow);
+        KB.addListener('keyboardWillHide', onHide);
+        KB.addListener('keyboardDidHide', onHide);
+      } catch (e) { console.warn('keyboard plugin', e); }
+    }
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('.sheet') && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) ensureFieldVisible();
+    });
+  }
+
   // ---------- init ----------
   function init() {
     S = load();
@@ -1783,6 +1833,7 @@
       var tb = document.querySelector('.topbar');
       if (tb) tb.classList.toggle('scrolled', window.scrollY > 4);
     }, { passive: true });
+    initKeyboard();
     render();
   }
 

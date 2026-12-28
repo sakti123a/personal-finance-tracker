@@ -143,12 +143,12 @@ h1,h2,h3,p{margin:0}
 .fab:active{background:var(--accent-dark)}
 
 /* sheet */
-.sheet-bg{position:fixed;inset:0;background:rgba(16,24,40,.42);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:600px;max-height:94vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;animation:up .18s ease-out}
+.sheet-bg{position:fixed;inset:0;bottom:var(--kb,0px);background:rgba(16,24,40,.42);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:600px;max-height:min(94vh,calc(100vh - var(--kb,0px) - 10px));border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(26px);opacity:.5}to{transform:none;opacity:1}}
 .sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
 .sheet .sh h2{font-size:16px;font-weight:750}
-.sheet .sb{overflow-y:auto;padding:14px 16px 20px;flex:1}
+.sheet .sb{overflow-y:auto;padding:14px 16px 20px;flex:1;overscroll-behavior:contain}
 .sheet .sf{flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);display:flex;gap:8px}
 .sheet .sf .btn{flex:1}
 
