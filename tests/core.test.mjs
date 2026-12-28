@@ -353,3 +353,41 @@ test('pot dana darurat selalu ada & normalizeState idempoten', () => {
   const n = C.normalizeState(JSON.parse(JSON.stringify(s)));
   assert.equal(C.normalizeState(n).pots.length, 1);
 });
+
+test('transfer boleh dari/ke Tanpa akun dan dibatasi saldo sumber (D-064)', () => {
+  const s = base();
+  s.settings.poolOpening = 100000;
+  push(s, { type: 'transfer', accountId: null, toAccountId: 'acc_bank', amount: 60000 });
+  assert.equal(C.computeBalances(s).pool, 40000);
+  assert.equal(C.computeBalances(s).accounts.acc_bank, 60000);
+  assert.equal(C.totals(s).cash, 100000);
+  // akun bank -> tanpa akun
+  push(s, { type: 'transfer', accountId: 'acc_bank', toAccountId: null, amount: 10000 });
+  assert.equal(C.computeBalances(s).accounts.acc_bank, 50000);
+  assert.equal(C.computeBalances(s).pool, 50000);
+  assert.equal(C.monthAgg(s, '2026-12').income, 0);
+  assert.equal(C.monthAgg(s, '2026-12').expense, 0);
+  // melebihi saldo sumber ditolak
+  const over = tx({ type: 'transfer', accountId: null, toAccountId: 'acc_bank', amount: 50001 });
+  assert.ok(C.validateTx(s, over, { today: TODAY }).some(e => e.includes('tidak cukup')));
+  // tanpa akun -> tanpa akun ditolak
+  const same = tx({ type: 'transfer', accountId: null, toAccountId: null, amount: 1000 });
+  assert.ok(C.validateTx(s, same, { today: TODAY }).some(e => e.includes('berbeda')));
+});
+
+test('transfer edit tidak menghitung dirinya sendiri sebagai saldo terpakai', () => {
+  const s = base();
+  s.accounts[0].opening = 100000;
+  const t = push(s, { type: 'transfer', accountId: 'acc_cash', toAccountId: 'acc_bank', amount: 80000 });
+  const edited = Object.assign({}, t, { amount: 100000 });
+  assert.deepEqual(C.validateTx(s, edited, { today: TODAY, isEdit: true }), []);
+});
+
+test('pool_alloc tetap validasi saldo Tanpa akun (data lama)', () => {
+  const s = base();
+  s.settings.poolOpening = 50000;
+  const over = tx({ type: 'pool_alloc', toAccountId: 'acc_bank', amount: 60000 });
+  assert.ok(C.validateTx(s, over, { today: TODAY }).some(e => e.includes('tidak cukup')));
+  const ok = tx({ type: 'pool_alloc', toAccountId: 'acc_bank', amount: 50000 });
+  assert.deepEqual(C.validateTx(s, ok, { today: TODAY }), []);
+});

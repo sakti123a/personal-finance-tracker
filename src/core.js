@@ -469,16 +469,26 @@
       if (!a) errs.push('Akun tidak ditemukan.');
       else if (a.archived) errs.push('Akun sudah diarsipkan.');
     }
-    const reqAcc = ['transfer', 'receivable_payment', 'debt_payment', 'paylater_payment', 'pool_alloc'];
-    if (reqAcc.includes(tx.type) && !tx.accountId && tx.type !== 'pool_alloc') errs.push('Akun wajib dipilih.');
+    const reqAcc = ['receivable_payment', 'debt_payment', 'paylater_payment'];
+    if (reqAcc.includes(tx.type) && !tx.accountId) errs.push('Akun wajib dipilih.');
     if (tx.type === 'transfer') {
-      if (!tx.accountId) errs.push('Akun sumber wajib dipilih.');
-      if (!tx.toAccountId) errs.push('Akun tujuan wajib dipilih.');
-      if (tx.accountId && tx.accountId === tx.toAccountId) errs.push('Akun sumber dan tujuan harus berbeda.');
+      // Sumber/tujuan boleh akun mana pun ATAU "Tanpa akun" (pool). D-064
+      const src = keyOf(tx.accountId), dst = keyOf(tx.toAccountId);
+      if (src === dst) errs.push('Akun sumber dan tujuan harus berbeda.');
+      if (tx.accountId) {
+        const a = state.accounts.find(x => x.id === tx.accountId);
+        if (!a) errs.push('Akun sumber tidak ditemukan.');
+        else if (a.archived) errs.push('Akun sumber sudah diarsipkan.');
+      }
       if (tx.toAccountId) {
         const b = state.accounts.find(x => x.id === tx.toAccountId);
         if (!b) errs.push('Akun tujuan tidak ditemukan.');
         else if (b.archived) errs.push('Akun tujuan sudah diarsipkan.');
+      }
+      if (tx.amount > 0 && src !== dst) {
+        const bal = computeBalances(state, excluded || undefined);
+        const avail = src === POOL ? bal.pool : (bal.accounts[tx.accountId] || 0);
+        if (tx.amount > avail) errs.push('Saldo sumber tidak cukup (tersedia ' + fmtRp(avail) + ').');
       }
     }
     if (tx.type === 'pool_alloc') {
@@ -487,6 +497,10 @@
         const b = state.accounts.find(x => x.id === tx.toAccountId);
         if (!b) errs.push('Akun tujuan tidak ditemukan.');
         else if (b.archived) errs.push('Akun tujuan sudah diarsipkan.');
+      }
+      if (tx.amount > 0) {
+        const poolBal = computeBalances(state, excluded || undefined).pool;
+        if (tx.amount > poolBal) errs.push('Saldo Tidak akun tidak cukup (tersedia ' + fmtRp(poolBal) + ').');
       }
     }
     const needCat = ['income', 'expense', 'paylater_purchase'];
@@ -560,7 +574,7 @@
 
   // ---------- export / import ----------
   function accName(state, id) {
-    if (!id) return 'Saldo gabungan';
+    if (!id) return 'Tanpa akun';
     const a = state.accounts.find(x => x.id === id);
     return a ? a.name : '(akun terhapus)';
   }

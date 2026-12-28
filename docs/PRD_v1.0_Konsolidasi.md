@@ -51,7 +51,7 @@ Saldo **tidak pernah disimpan** — selalu dihitung: `saldo = saldo awal + Σ ef
 | `income` | + akun/tanpa akun | — | Pemasukan |
 | `expense` | − akun/tanpa akun | — | Pengeluaran + Expense Warning |
 | `paylater_purchase` | 0 | Utang PayLater +amount; kategori wajib | Pengeluaran + Expense Warning (D-035) |
-| `transfer` | − sumber, + tujuan | — | Bukan income/expense/warning (D-029) |
+| `transfer` | − sumber, + tujuan (sumber/tujuan boleh akun atau "Tanpa akun"; saldo sumber harus cukup) | — | Bukan income/expense/warning (D-029, D-064) |
 | `audit` | ± selisih (target − saldo aplikasi) | simpan `target`,`prev` | Dikecualikan (D-022/D-024) |
 | `lend` | − akun | Piutang +amount | Bukan expense (D-031) |
 | `receivable_payment` | + akun (wajib akun) | Piutang −amount; opsional pihak pembayar | Bukan income (D-032, PD-047) |
@@ -71,7 +71,7 @@ Turunan: `Total Kas = pool + Σ saldo akun`; `Aset = Kas + Σ sisa piutang`; `Ke
 
 ### 5.1 Akun & saldo
 - Jenis akun: tunai, bank, e-wallet, lainnya (D-049). Saldo awal per akun + saldo awal gabungan `poolOpening`; keduanya bukan pemasukan (D-020).
-- Transaksi tanpa akun selalu boleh (D-019); saldo gabungan bisa dialokasikan manual ke akun via `pool_alloc` (D-021).
+- Transaksi tanpa akun selalu boleh (D-019). "Tanpa akun" diperlakukan setara akun biasa: tampil sejajar akun lain, bisa dituju/dari transfer, dan bisa diaudit. Fitur `pool_alloc` ("Alokasikan saldo") dihapus (D-064).
 - Akun tidak dihapus, hanya diarsipkan (D-050). Saldo negatif diizinkan (D-058).
 - Audit: masukkan saldo aktual → selisih dihitung otomatis, bisa satu atau banyak akun/saldo gabungan per sesi, boleh diedit/dihapus-void dengan jejak log (D-022…D-026, D-030).
 
@@ -141,6 +141,7 @@ Turunan: `Total Kas = pool + Σ saldo akun`; `Aset = Kas + Σ sisa piutang`; `Ke
 | D-062 | Mode Bagian Saya / Seluruh Tagihan adalah atribut catatan untuk panduan pengguna; aplikasi tidak menghitung pembagian otomatis. | Confirmed |
 | D-063 | Semua nominal bilangan bulat rupiah; input non-digit diabaikan. | Confirmed |
 | PD-058 | Validasi edit memakai state yang mengecualikan transaksi yang sedang diedit (agar tidak bentrok dengan dirinya sendiri). | Confirmed |
+| D-064 | "Alokasikan saldo" (`pool_alloc`) dihapus dari UI; "Tanpa akun" diperlakukan sebagai akun biasa sehingga perpindahan uang memakai Transfer. Transfer boleh dari/ke "Tanpa akun" dan wajib saldo sumber cukup (ditolak bila melebihi saldo sumber; data `pool_alloc` lama tetap tervalidasi). Label "Saldo gabungan (tanpa akun)" diganti "Tanpa akun". | Confirmed |
 
 ## 7. Status implementasi
 

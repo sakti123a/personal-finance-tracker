@@ -144,7 +144,7 @@
     opts = opts || {};
     var list = activeAccounts();
     var html = '';
-    if (!opts.required) html += '<option value="">' + esc(opts.poolLabel || 'Tanpa akun (saldo gabungan)') + '</option>';
+    if (!opts.required) html += '<option value="">' + esc(opts.poolLabel || 'Tanpa akun') + '</option>';
     list.forEach(function (a) {
       html += '<option value="' + esc(a.id) + '"' + (a.id === selected ? ' selected' : '') + '>' + esc(a.name) + '</option>';
     });
@@ -644,7 +644,7 @@
     // akun
     html += '<section class="sec"><div class="sechead"><h2>Kas & akun</h2><button class="link" data-act="go" data-to="accounts">Kelola</button></div><div class="card">';
     var shown = 0;
-    html += '<div class="accrow"><span class="ico gray">◎</span><div class="grow"><div class="txmain">Saldo gabungan (tanpa akun)</div><div class="txsub">' + (S.accounts.length ? 'Belum dialokasikan ke akun' : 'Belum ada akun') + '</div></div><div class="amt' + (T.pool < 0 ? ' neg' : '') + '">' + esc(C.fmtRp(T.pool)) + '</div></div>';
+    html += '<div class="accrow"><span class="ico gray">◎</span><div class="grow"><div class="txmain">Tanpa akun</div><div class="txsub">' + (S.accounts.length ? 'Belum terikat akun' : 'Belum ada akun') + '</div></div><div class="amt' + (T.pool < 0 ? ' neg' : '') + '">' + esc(C.fmtRp(T.pool)) + '</div></div>';
     shown++;
     S.accounts.filter(function (a) { return !a.archived; }).forEach(function (a) {
       var bal = T.accounts[a.id] || 0;
@@ -856,13 +856,12 @@
     html += '<main class="wrap mt8">';
     html += '<div class="card pad"><div class="tiny muted">Total semua akun</div>' +
       '<div class="h1" style="font-size:25px;margin-top:2px;letter-spacing:-.4px">' + esc(C.fmtRp(T.cash)) + '</div>' +
-      '<div class="small muted mt4">Saldo gabungan ' + esc(C.fmtRp(T.pool)) + ' + ' + activeCount + ' akun</div></div>';
-    html += '<div class="row mt12"><button class="btn primary grow" data-act="account-new">+ Akun baru</button>' +
-      (S.accounts.length ? '<button class="btn ghost" data-act="new-tx" data-type="pool_alloc">Alokasikan saldo</button>' : '') + '</div>';
+      '<div class="small muted mt4">Tanpa akun ' + esc(C.fmtRp(T.pool)) + ' + ' + activeCount + ' akun</div></div>';
+    html += '<div class="row mt12"><button class="btn primary grow" data-act="account-new">+ Akun baru</button></div>';
     html += '<section class="sec"><div class="sechead"><h2>Rincian saldo</h2></div><div class="card">';
     // saldo gabungan tanpa akun — sejajar dengan akun lain, bisa diketuk untuk ubah saldo awal
     html += '<button class="accrow" style="width:100%;background:none;text-align:left" data-act="pool-edit">' +
-      '<span class="ico gray">◎</span><span class="grow"><span class="txmain" style="display:block">Saldo gabungan (tanpa akun)</span>' +
+      '<span class="ico gray">◎</span><span class="grow"><span class="txmain" style="display:block">Tanpa akun</span>' +
       '<span class="txsub" style="display:block">Saldo awal ' + esc(C.fmtRp(S.settings.poolOpening)) + ' · ketuk untuk ubah</span></span>' +
       '<span class="amt' + (T.pool < 0 ? ' neg' : '') + '">' + esc(C.fmtRp(T.pool)) + '</span></button>';
     var list = S.accounts.slice().sort(function (a, b) { return (a.archived ? 1 : 0) - (b.archived ? 1 : 0); });
@@ -875,7 +874,7 @@
     });
     if (!list.length) html += '<div class="empty">Belum ada akun lain. Contoh: Tunai, SeaBank, GoPay.</div>';
     html += '</div></section>';
-    html += '<div class="hint mt8">Total semua akun = saldo gabungan (uang yang belum terikat akun) + seluruh saldo akun. Transaksi tetap bisa dicatat tanpa akun; alokasikan saldo gabungan ke akun lewat tombol “Alokasikan saldo”.</div>';
+    html += '<div class="hint mt8">Total semua akun = saldo Tanpa akun + seluruh saldo akun. “Tanpa akun” adalah tempat uang yang belum terikat akun; pindahkan uang ke/dari akun dengan fitur Transfer.</div>';
     html += '<div style="height:12px"></div></main>';
     return html;
   }
@@ -1131,7 +1130,6 @@
     ['pot_allocate', 'Alokasi pot', '◎'],
     ['pot_withdraw', 'Tarik pot', '◎'],
     ['refund', 'Refund', '↩'],
-    ['pool_alloc', 'Alokasi saldo', '⇥'],
   ];
 
   function field(label, inner, hint) {
@@ -1181,13 +1179,13 @@
     }
 
     // akun
-    if (t === 'income') b.push(selectField('Akun tujuan', 'accountId', accOptions(d.accountId, {}), S.accounts.length ? '' : 'Belum ada akun — dana masuk ke saldo gabungan.'));
+    if (t === 'income') b.push(selectField('Akun tujuan', 'accountId', accOptions(d.accountId, {}), S.accounts.length ? '' : 'Belum ada akun — dana masuk ke Tanpa akun.'));
     if (t === 'expense' || t === 'lend' || t === 'borrow' || t === 'refund' || t === 'audit' || t === 'pot_allocate') {
       b.push(selectField(t === 'income' ? 'Akun tujuan' : (t === 'borrow' || t === 'refund' ? 'Akun tujuan' : 'Akun sumber'), 'accountId', accOptions(d.accountId, {}), t === 'pot_allocate' ? 'Hanya catatan informatif; alokasi pot tidak memindahkan uang.' : ''));
     }
     if (t === 'transfer') {
-      b.push(selectField('Dari akun', 'accountId', accOptions(d.accountId, { required: true, poolLabel: 'Pilih akun…' })));
-      b.push(selectField('Ke akun', 'toAccountId', accOptions(d.toAccountId, { required: true, poolLabel: 'Pilih akun…' })));
+      b.push(selectField('Dari', 'accountId', accOptions(d.accountId, { poolLabel: 'Tanpa akun' })));
+      b.push(selectField('Ke', 'toAccountId', accOptions(d.toAccountId, { poolLabel: 'Tanpa akun' }), 'Tersedia di bagian sumber: ' + esc(C.fmtRp(balanceOf(d.accountId || null, m.txId)))));
     }
     if (t === 'pool_alloc') {
       b.push(selectField('Ke akun', 'toAccountId', accOptions(d.toAccountId, { required: true, poolLabel: 'Pilih akun…' }), 'Memindahkan saldo gabungan ke akun; bukan pemasukan. Tersedia: ' + C.fmtRp(C.computeBalances(S, m.txId).pool)));

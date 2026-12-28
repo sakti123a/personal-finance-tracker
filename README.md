@@ -6,8 +6,8 @@ Repo: <https://github.com/sakti123a/personal-finance-tracker>
 
 ## Fitur
 
-- **Kas & akun**: tunai, bank, e-wallet, lainnya; saldo awal per akun; saldo gabungan tanpa akun + alokasi saldo gabungan ke akun; audit saldo (input saldo aktual, selisih dihitung otomatis).
-- **Transaksi**: pemasukan, pengeluaran, transfer, audit, refund (terhubung ke pengeluaran asal, mengurangi expense bersih), alokasi saldo gabungan.
+- **Kas & akun**: tunai, bank, e-wallet, lainnya; saldo awal per akun; "Tanpa akun" (uang yang belum terikat akun) diperlakukan setara akun — total semua akun = Tanpa akun + seluruh akun; audit saldo (input saldo aktual, selisih dihitung otomatis).
+- **Transaksi**: pemasukan, pengeluaran, transfer (termasuk dari/ke "Tanpa akun"; saldo sumber harus cukup), audit, refund (terhubung ke pengeluaran asal, mengurangi expense bersih).
 - **Pot tabungan**: Dana Darurat bawaan (opsional diisi), pot untuk tujuan/target/tanggal, alokasi virtual (tidak mengubah kas), soft allocation + peringatan shortfall, riwayat alokasi/tarik.
 - **Utang & piutang**: pinjaman uang (kas ±), PayLater (expense + utang tanpa potong kas; bayar potong kas + utang), cicilan/parsial, riwayat pembayaran, multi-pihak pembayar untuk piutang, jatuh tempo + pengingat H-7/H-3/H-1 di dashboard, hapuskan sebagian (writeoff), buka kembali, arsip.
 - **Peringatan pengeluaran**: batas harian/mingguan (Senin–Minggu)/bulanan atas total gabungan, bisa dinyalakan terpisah, muncul in-app saat transaksi melewati batas, dihitung ulang saat edit/void.
@@ -60,6 +60,7 @@ APK dibangun GitHub Actions (Java 21, Gradle 8.11): push ke `main` menghasilkan 
 - **Satu file HTML** — mudah diaudit, tidak ada build toolchain, jalan di WebView Capacitor.
 - **Saldo diturunkan dari transaksi** (opening balance + efek transaksi), tidak pernah disimpan sebagai angka. Edit/void otomatis konsisten di saldo, laporan, peringatan.
 - **Posting langsung** — tidak ada draft; koreksi lewat Edit, pembatalan lewat Void (bukan hapus).
+- **Tanpa akun = akun biasa** — fitur "Alokasikan saldo" dihapus; memindahkan uang antara "Tanpa akun" dan akun memakai Transfer (sumber harus punya saldo cukup).
 - **ID unik global** per entitas (`tx_…`, `acc_…`) + `deviceId` untuk konsolidasi file.
 - **Void bukan tombstone** — karena posted tidak pernah dihapus, relasi tidak butuh aturan hapus bertingkat.
 - **Mata uang IDR saja** (v1); modul lintas mata uang belum ada.
