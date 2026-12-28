@@ -1473,17 +1473,44 @@
   }
 
   // ---------- events ----------
+  // Format pemisah ribuan saat mengetik, dengan caret tetap di posisi digit yang benar.
+  function formatAmountLive(f) {
+    var raw = f.value;
+    var caret = (typeof f.selectionStart === 'number') ? f.selectionStart : raw.length;
+    var rawBefore = raw.slice(0, caret);
+    var digitsBefore = (rawBefore.match(/\d/g) || []).length;
+    var neg = raw.trim().charAt(0) === '-';
+    var formatted = fmtInput(raw);
+    if (formatted === raw) return;
+    f.value = formatted;
+    if (document.activeElement !== f) return;
+    var pos;
+    if (digitsBefore === 0) {
+      pos = neg ? 1 : 0;
+    } else {
+      pos = formatted.length;
+      var passed = 0;
+      for (var i = 0; i < formatted.length; i++) {
+        if (/\d/.test(formatted.charAt(i))) {
+          passed++;
+          if (passed >= digitsBefore) { pos = i + 1; break; }
+        }
+      }
+    }
+    try { f.setSelectionRange(pos, pos); } catch (err) {}
+  }
+  var AMOUNT_FIELDS = { amount: 1, opening: 1, goal: 1 };
   function syncDraftFromEvent(e) {
     var f = e.target.closest ? e.target.closest('[data-f]') : null;
     if (!f || !ui.modal || !ui.modal.draft) return false;
     var k = f.getAttribute('data-f');
-    if (k === 'amount' || k === 'opening' || k === 'goal') {
-      if (e.type === 'change' || e.type === 'blur') {
-        var parsed = C.parseAmount(f.value);
-        var signed = f.value.trim().charAt(0) === '-' || k === 'goal' || k === 'opening' ? parsed : Math.abs(parsed);
-        f.value = fmtInput(k === 'amount' && ui.modal.draft.type === 'audit' ? parsed : Math.abs(parsed));
+    if (AMOUNT_FIELDS[k]) {
+      if (e.type === 'input') {
+        formatAmountLive(f);
         ui.modal.draft[k] = f.value;
       } else {
+        // change/blur: rapikan sisa ketikan (mis. leading zero / karakter non-digit)
+        f.value = fmtInput(f.value);
         ui.modal.draft[k] = f.value;
       }
     } else {
