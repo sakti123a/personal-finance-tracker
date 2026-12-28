@@ -1775,7 +1775,11 @@
   }
 
   // ---------- keyboard / viewport ----------
-  var kbState = { native: false, height: 0 };
+  var kbState = { native: false, height: 0, baseH: window.innerHeight || 0 };
+  function viewportShrunk() {
+    // true bila WebView sudah mengecil sendiri karena keyboard (adjustResize)
+    return (kbState.baseH - window.innerHeight) > 80;
+  }
   function setKb(px) {
     var h = Math.max(0, Math.round(px || 0));
     kbState.height = h;
@@ -1807,9 +1811,16 @@
       var KB = cap.Plugins.Keyboard;
       try {
         if (KB.setResizeMode) KB.setResizeMode({ mode: 'none' }).catch(function () {});
+        var applyKb = function (info) {
+          var k = info && info.keyboardHeight ? info.keyboardHeight : 0;
+          // Bila WebView sudah mengecil sendiri (adjustResize), jangan geser sheet dua kali
+          setKb(viewportShrunk() ? 0 : k);
+        };
         var onShow = function (info) {
           kbState.native = true;
-          setKb(info && info.keyboardHeight ? info.keyboardHeight : kbState.height);
+          applyKb(info);
+          setTimeout(function () { applyKb(info); }, 120);
+          setTimeout(function () { applyKb(info); }, 350);
         };
         var onHide = function () { kbState.native = true; setKb(0); };
         KB.addListener('keyboardWillShow', onShow);
@@ -1821,6 +1832,12 @@
     document.addEventListener('focusin', function (e) {
       var t = e.target;
       if (t && t.closest && t.closest('.sheet') && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) ensureFieldVisible();
+    });
+    // jaga tinggi acuan viewport saat keyboard tertutup
+    window.addEventListener('resize', function () {
+      if (!viewportShrunk() && window.innerHeight > kbState.baseH) kbState.baseH = window.innerHeight;
+      if (!viewportShrunk() && kbState.height > 0 && kbState.native) setKb(0);
+      if (ui.modal) ensureFieldVisible();
     });
   }
 
